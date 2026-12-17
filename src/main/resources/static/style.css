@@ -1,0 +1,64 @@
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(fonts/plex-mono.woff2) format("woff2"); font-display: swap; }
+
+:root {
+  --paper: #f3f4f2;
+  --ink: #18202c;
+  --quiet: #5c6673;
+  --line: #d3d7d9;
+  --night: #172033;
+  --signal: #c8401f;
+  }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 "Instrument Sans", system-ui, sans-serif; }
+main { max-width: 1128px; margin: 0 auto; padding: 0 24px; }
+.name { font-weight: 650; font-size: 19px; letter-spacing: -.01em; margin: 22px 0 0; }
+.quiet { color: var(--quiet); font-size: 15px; }
+
+form { margin: 44px 0 52px; }
+label { display: block; font-weight: 550; margin-bottom: 8px; }
+.row { display: flex; gap: 10px; }
+input, select { font: inherit; color: inherit; padding: 12px 14px; background: #fff; border: 1px solid #9aa3ac; border-radius: 6px; }
+input { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 550; color: #fff; background: var(--night); border: 0; border-radius: 6px; padding: 12px 20px; cursor: pointer; }
+button:hover { background: #2a3754; }
+button[disabled] { opacity: .6; cursor: progress; }
+:focus-visible { outline: 3px solid #3d6fd6; outline-offset: 2px; }
+.link { font: inherit; color: inherit; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { background: none; color: var(--ink); }
+form p { margin: 10px 0 0; }
+#status:empty { display: none; }
+#status.failed { color: var(--signal); }
+
+h1 { font-size: clamp(34px, 5.2vw, 60px); line-height: 1.04; letter-spacing: -.03em; font-weight: 600; margin: 0 0 18px; max-width: 18ch; text-wrap: balance; }
+.explanation { font-size: 20px; line-height: 1.5; max-width: 62ch; margin: 0 0 36px; }
+h2 { font-size: 19px; font-weight: 600; margin: 0 0 14px; }
+
+.timeline { margin: 0 0 48px; }
+.timeline svg { display: block; width: 100%; height: auto; border-radius: 8px; }
+.timeline text { font: 400 15px "Plex Mono", monospace; }
+figcaption { margin-top: 10px; min-height: 1.6em; }
+.pin { transition: r .12s; }
+
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; padding-bottom: 72px; }
+.plain { list-style: none; margin: 0 0 40px; padding: 0; }
+.plain li { padding: 12px 0; border-top: 1px solid var(--line); }
+.steps { margin: 0 0 40px; padding-left: 22px; }
+.steps li { margin-bottom: 8px; padding-left: 4px; }
+.chip { font: 400 14px "Plex Mono", monospace; color: var(--ink); background: #e2e6e7; border-radius: 4px; padding: 2px 7px; margin-left: 5px; border: 0; cursor: default; }
+.chip:hover { background: #d0d6d9; }
+.ledger li { display: grid; grid-template-columns: 38px 50px 1fr; gap: 10px; font-size: 15px; line-height: 1.5; padding: 9px 8px; margin: 0 -8px; }
+.ledger .id, .ledger time { font: 400 14px/1.6 "Plex Mono", monospace; }
+.ledger time { color: var(--quiet); }
+.ledger .text { overflow-wrap: anywhere; }
+.lit { background: #fff1cf; }
+#rejected .claim { text-decoration: line-through; text-decoration-color: var(--signal); }
+#rejected .why { display: block; color: var(--quiet); font-size: 15px; }
+
+@media (max-width: 760px) {
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .row { flex-direction: column; }
+  .timeline text { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .pin { transition: none; } }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS health monitor agent</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <p class="name">AWS health monitor agent</p>
+
+  <form id="ask">
+    <label for="question">What do you want to know?</label>
+    <div class="row">
+      <input id="question" name="question" autocomplete="off" maxlength="500" required value="Why was checkout slow last night?">
+      <select id="hours" name="hours" aria-label="How far to look back">
+        <option value="2">Last 2 hours</option>
+        <option value="6" selected>Last 6 hours</option>
+        <option value="24">Last 24 hours</option>
+      </select>
+      <button>Investigate</button>
+    </div>
+    <p class="quiet">
+      Try <button type="button" class="link" data-question="Why was checkout slow last night?" data-hours="6">Why was checkout slow last night?</button>
+      or <button type="button" class="link" data-question="Are all services healthy?" data-hours="2">Are all services healthy?</button>
+    </p>
+    <p id="status" role="status"></p>
+  </form>
+
+  <article id="report" hidden>
+    <h1 id="headline"></h1>
+    <p id="explanation" class="explanation"></p>
+
+    <figure class="timeline">
+      <svg id="sky" viewBox="0 0 1080 300" role="img" aria-labelledby="sky-title"><title id="sky-title"></title></svg>
+      <figcaption id="caption" class="quiet"></figcaption>
+    </figure>
+
+    <div class="columns">
+      <section>
+        <div id="findings-box"><h2>What else the agent found</h2><ol id="findings" class="plain"></ol></div>
+        <div id="steps-box"><h2>What to do</h2><ol id="steps" class="steps"></ol></div>
+        <div id="rejected-box"><h2>Left out, because it is not proven</h2><ul id="rejected" class="plain"></ul></div>
+      </section>
+      <section>
+        <h2>Evidence</h2>
+        <ul id="evidence" class="plain ledger"></ul>
+      </section>
+    </div>
+  </article>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
