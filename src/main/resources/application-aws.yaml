@@ -1,0 +1,10 @@
+# The services to watch come from Terraform, see infra/main.tf.
+spring:
+  ai:
+    model:
+      chat: bedrock-converse
+
+logging:
+  structured:
+    format:
+      console: logstash
