@@ -6,8 +6,6 @@ import com.codesmart.healthagent.report.Status;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -17,6 +15,7 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.util.CollectionUtils;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -31,6 +30,12 @@ final class ScriptedModel implements ChatModel {
 
     @Override
     public ChatResponse call(Prompt prompt) {
+        boolean investigating = prompt.getOptions() instanceof ToolCallingChatOptions options
+                && !CollectionUtils.isEmpty(options.getToolCallbacks());
+        return investigating ? investigate(prompt) : write(prompt.getUserMessage().getText());
+    }
+
+    private ChatResponse investigate(Prompt prompt) {
         List<String> results = prompt.getInstructions().stream()
                 .filter(ToolResponseMessage.class::isInstance).map(ToolResponseMessage.class::cast)
                 .flatMap(message -> message.getResponses().stream())
@@ -43,8 +48,13 @@ final class ScriptedModel implements ChatModel {
                     metric("checkout", "DB_CONNECTIONS"));
             case 5 -> incident ? calls(logs("checkout", ""), logs("checkout", "reconciliation"))
                     : calls(logs("checkout", ""), logs("inventory", ""));
-            default -> answer(incident ? incident(results) : healthy(results));
+            default -> respond(new AssistantMessage("Done."));
         };
+    }
+
+    private ChatResponse write(String evidence) {
+        DraftReport report = evidence.contains("is ALARM") ? incident(evidence) : healthy(evidence);
+        return respond(new AssistantMessage(json.writeValueAsString(report)));
     }
 
     /** Tells Spring AI that this model can call tools. */
@@ -53,16 +63,16 @@ final class ScriptedModel implements ChatModel {
         return ToolCallingChatOptions.builder().build();
     }
 
-    private static DraftReport incident(List<String> results) {
+    private static DraftReport incident(String evidence) {
         return new DraftReport(Status.INCIDENT, "Checkout ran out of database connections",
                 "A deployment at 00:52 cut the connection pool from 20 to 2. At 03:10 the nightly reconciliation "
                         + "started 4 workers, and requests had to wait for a connection until it ended.",
-                List.of(id(results, "DB_POOL_MAX changed"), id(results, "DB_CONNECTIONS"), id(results, "timed out")),
+                List.of(id(evidence, "DB_POOL_MAX changed"), id(evidence, "DB_CONNECTIONS"), id(evidence, "timed out")),
                 List.of(
                         new Finding("Latency went from 180 ms to 5 seconds while the job was running.",
-                                List.of(id(results, "checkout LATENCY"), id(results, "reconciliation started"))),
+                                List.of(id(evidence, "checkout LATENCY"), id(evidence, "reconciliation started"))),
                         new Finding("It recovered without help two minutes after the job finished.",
-                                List.of(id(results, "reconciliation finished"), id(results, "is OK"))),
+                                List.of(id(evidence, "reconciliation finished"), id(evidence, "is OK"))),
                         new Finding("The inventory deployment at 02:05 put extra load on the database.",
                                 List.of("E42"))),
                 List.of("Set DB_POOL_MAX back to 20 and deploy checkout before the next run at 03:10.",
@@ -70,24 +80,24 @@ final class ScriptedModel implements ChatModel {
                         "Add an alarm for database connections. Latency only shows the problem once users feel it."));
     }
 
-    private static DraftReport healthy(List<String> results) {
+    private static DraftReport healthy(String evidence) {
         return new DraftReport(Status.HEALTHY, "All services are healthy",
                 "No alarm was active, and both services answered at their normal speed.",
-                List.of(id(results, "No alarm was active"), id(results, "checkout LATENCY"),
-                        id(results, "inventory LATENCY")),
+                List.of(id(evidence, "No alarm was active"), id(evidence, "checkout LATENCY"),
+                        id(evidence, "inventory LATENCY")),
                 List.of(
                         new Finding("The logs contain no errors or warnings.",
-                                List.of(id(results, "warnings in the logs of checkout"),
-                                        id(results, "warnings in the logs of inventory"))),
+                                List.of(id(evidence, "warnings in the logs of checkout"),
+                                        id(evidence, "warnings in the logs of inventory"))),
                         new Finding("Checkout runs with only 2 database connections, which is little room.",
-                                List.of(id(results, "DB_CONNECTIONS")))),
+                                List.of(id(evidence, "DB_CONNECTIONS")))),
                 List.of("Check whether 2 database connections for checkout are intended."));
     }
 
-    /** Finds the id that the ledger gave to the first line containing the text. */
-    private static String id(List<String> results, String text) {
-        Matcher line = Pattern.compile("\\[(E\\d+)][^\\[]*?" + Pattern.quote(text)).matcher(String.join("\n", results));
-        return line.find() ? line.group(1) : "E0";
+    /** Finds the id of the first line that contains the text. */
+    private static String id(String evidence, String text) {
+        return evidence.lines().filter(line -> line.startsWith("[E") && line.contains(text)).findFirst()
+                .map(line -> line.substring(1, line.indexOf(']'))).orElse("E0");
     }
 
     private ToolCall metric(String service, String metric) {
@@ -104,10 +114,6 @@ final class ScriptedModel implements ChatModel {
 
     private static ChatResponse calls(ToolCall... calls) {
         return respond(AssistantMessage.builder().content("").toolCalls(new ArrayList<>(List.of(calls))).build());
-    }
-
-    private ChatResponse answer(DraftReport report) {
-        return respond(new AssistantMessage(json.writeValueAsString(report)));
     }
 
     private static ChatResponse respond(AssistantMessage message) {

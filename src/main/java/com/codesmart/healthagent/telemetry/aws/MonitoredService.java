@@ -10,4 +10,18 @@ import jakarta.validation.constraints.NotBlank;
  */
 public record MonitoredService(@NotBlank String name, String alarmPrefix, String logGroup, String loadBalancer,
                                String ecsCluster, String ecsService, String dbInstance) {
+
+    /** Terraform passes null for what a service does not have, and Spring turns that into an empty text. */
+    public MonitoredService {
+        alarmPrefix = emptyToNull(alarmPrefix);
+        logGroup = emptyToNull(logGroup);
+        loadBalancer = emptyToNull(loadBalancer);
+        ecsCluster = emptyToNull(ecsCluster);
+        ecsService = emptyToNull(ecsService);
+        dbInstance = emptyToNull(dbInstance);
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
 }

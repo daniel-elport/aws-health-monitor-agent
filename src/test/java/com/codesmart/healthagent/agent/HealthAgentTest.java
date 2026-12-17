@@ -3,9 +3,12 @@ package com.codesmart.healthagent.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -49,6 +52,13 @@ class HealthAgentTest {
         assertThat(ask("""
                 {"question": "What happened?"}""")).hasStatusOk().bodyText()
                 .contains("[email]").doesNotContain("ops@example.com");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"question\": \" \"}", "{\"question\": \"Why?\", \"hours\": 25}"})
+    void explainsWhatIsWrongWithAQuestion(String body) {
+        assertThat(ask(body)).hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().extractingPath("$.detail").asString().isNotBlank();
     }
 
     @Test

@@ -147,12 +147,13 @@ async function investigate() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: $("question").value, hours: Number($("hours").value) }),
     });
-    if (!response.ok) throw new Error(`The agent answered with status ${response.status}.`);
-    show(await response.json());
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "The agent could not answer. Its log has the details.");
+    show(body);
     status.textContent = "";
   } catch (error) {
     status.className = "failed";
-    status.textContent = `${error.message} The log of the application has the details.`;
+    status.textContent = error.message;
   } finally {
     button.disabled = false;
   }

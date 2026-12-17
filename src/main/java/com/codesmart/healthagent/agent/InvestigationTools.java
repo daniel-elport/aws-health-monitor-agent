@@ -122,9 +122,7 @@ public final class InvestigationTools {
         if (!budget.trySpend()) {
             return BUDGET_SPENT;
         }
-        return call.get().stream()
-                .map(e -> "[%s] %s UTC %s".formatted(e.id(), CLOCK.format(e.at()), e.summary()))
-                .collect(Collectors.joining("\n"));
+        return call.get().stream().map(Evidence::toLine).collect(Collectors.joining("\n"));
     }
 
     private Evidence note(Kind kind, Instant at, String summary) {

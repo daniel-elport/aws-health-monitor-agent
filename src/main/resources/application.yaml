@@ -3,6 +3,9 @@ spring:
     name: health-agent
   profiles:
     default: demo
+  mvc:
+    problemdetails:
+      enabled: true
   ai:
     model:
       chat: bedrock-converse

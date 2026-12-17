@@ -11,9 +11,15 @@ import com.codesmart.healthagent.telemetry.MetricSeries;
 import com.codesmart.healthagent.telemetry.TimeWindow;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.support.SpringApplicationJsonEnvironmentPostProcessor;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 import software.amazon.awssdk.services.cloudtrail.CloudTrailClient;
 import software.amazon.awssdk.services.cloudtrail.model.Event;
 import software.amazon.awssdk.services.cloudtrail.model.LookupEventsRequest;
@@ -42,6 +48,23 @@ class AwsTelemetryTest {
     private static final MonitoredService SHOP = new MonitoredService("shop", "shop-", "/ecs/shop", "app/shop/1",
             "shop", "shop", "shop-db");
     private static final MonitoredService WORKER = new MonitoredService("worker", null, null, null, null, null, null);
+
+    /** The exact shape that infra/main.tf hands to the container. */
+    @Test
+    void readsTheServicesThatTerraformPassesAsJson() {
+        ConfigurableEnvironment environment = new StandardEnvironment();
+        environment.getPropertySources().addFirst(new MapPropertySource("terraform", Map.of("SPRING_APPLICATION_JSON", """
+                {"health-agent": {"services": [
+                  {"name": "shop", "alarm-prefix": "shop-", "log-group": "/ecs/shop", "load-balancer": "app/shop/1",
+                   "ecs-cluster": "shop", "ecs-service": "shop", "db-instance": "shop-db"},
+                  {"name": "worker", "alarm-prefix": null, "log-group": null, "load-balancer": null,
+                   "ecs-cluster": null, "ecs-service": null, "db-instance": null}]}}""")));
+        new SpringApplicationJsonEnvironmentPostProcessor().postProcessEnvironment(environment, null);
+
+        AwsProperties properties = Binder.get(environment).bind("health-agent", AwsProperties.class).get();
+
+        assertThat(properties.services()).containsExactly(SHOP, WORKER);
+    }
 
     @Nested
     class AlarmHistory {
