@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 
@@ -32,6 +34,8 @@ public final class InvestigationTools {
     static final String BUDGET_SPENT = "Tool budget spent. Write the report with the evidence you have.";
 
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC);
+
+    private static final Logger log = LoggerFactory.getLogger(InvestigationTools.class);
 
     private final Telemetry telemetry;
     private final TimeWindow window;
@@ -122,7 +126,13 @@ public final class InvestigationTools {
         if (!budget.trySpend()) {
             return BUDGET_SPENT;
         }
-        return call.get().stream().map(Evidence::toLine).collect(Collectors.joining("\n"));
+        try {
+            return call.get().stream().map(Evidence::toLine).collect(Collectors.joining("\n"));
+        } catch (RuntimeException e) {
+            // Nothing goes into the ledger, so a failed lookup can never prove that all is well.
+            log.warn("A lookup failed", e);
+            return "This lookup failed. That does not mean that there is nothing to find. Say so in the notes.";
+        }
     }
 
     private Evidence note(Kind kind, Instant at, String summary) {

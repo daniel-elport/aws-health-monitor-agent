@@ -119,7 +119,6 @@ public class HealthAgent {
                                 .collect(Collectors.joining("\n")))
                         .param("notes", notes == null ? "" : notes))
                 .call()
-                // Sends the answer back to the model if it does not fit the schema.
-                .entity(DraftReport.class, spec -> spec.validateSchema());
+                .entity(DraftReport.class);
     }
 }
