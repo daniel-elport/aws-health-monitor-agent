@@ -1,0 +1,9 @@
+# A model on your own machine.
+spring:
+  ai:
+    model:
+      chat: ollama
+    ollama:
+      chat:
+        model: ${MODEL_ID:qwen3:8b}
+        temperature: 0

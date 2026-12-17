@@ -1,0 +1,5 @@
+# No AWS account and no model needed. Add the profile "ollama" to see a real model work on the same night.
+spring:
+  ai:
+    model:
+      chat: none

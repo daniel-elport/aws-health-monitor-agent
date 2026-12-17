@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: health-agent
+  profiles:
+    default: demo
+  ai:
+    model:
+      chat: bedrock-converse
+    bedrock:
+      converse:
+        chat:
+          model: ${MODEL_ID:eu.anthropic.claude-haiku-5-5}
+          max-tokens: 4000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
