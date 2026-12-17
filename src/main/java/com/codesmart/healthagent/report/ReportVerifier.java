@@ -2,7 +2,7 @@ package com.codesmart.healthagent.report;
 
 import com.codesmart.healthagent.evidence.Evidence;
 import com.codesmart.healthagent.evidence.EvidenceLedger;
-import com.codesmart.healthagent.report.HealthReport.Confidence;
+import com.codesmart.healthagent.report.HealthReport.Support;
 import com.codesmart.healthagent.report.HealthReport.RejectedClaim;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,11 +34,11 @@ public final class ReportVerifier {
             rejected.addFirst(new RejectedClaim(draft.explanation(), objection.get()));
             return new HealthReport(Status.UNCLEAR, "No proven answer",
                     "The agent gave an answer that its evidence does not support. Look at the evidence yourself.",
-                    List.of(), Confidence.LOW, List.copyOf(accepted), List.copyOf(rejected), List.of(), ledger.all());
+                    List.of(), Support.WEAK, List.copyOf(accepted), List.copyOf(rejected), List.of(), ledger.all());
         }
 
         return new HealthReport(draft.status(), draft.headline(), draft.explanation(), draft.evidence(),
-                confidence(draft, rejected, ledger), List.copyOf(accepted), List.copyOf(rejected),
+                support(draft, rejected, ledger), List.copyOf(accepted), List.copyOf(rejected),
                 draft.nextSteps(), ledger.all());
     }
 
@@ -46,7 +46,7 @@ public final class ReportVerifier {
     public HealthReport withoutAnswer(EvidenceLedger ledger) {
         return new HealthReport(Status.UNCLEAR, "The model gave no usable answer",
                 "The evidence below was collected before that.",
-                List.of(), Confidence.LOW, List.of(), List.of(), List.of(), ledger.all());
+                List.of(), Support.WEAK, List.of(), List.of(), List.of(), ledger.all());
     }
 
     private static Optional<String> missingEvidence(List<String> cited, EvidenceLedger ledger) {
@@ -70,17 +70,17 @@ public final class ReportVerifier {
                 : Optional.of("Says healthy without having measured: " + String.join(", ", notMeasured));
     }
 
-    /** High needs independent kinds of evidence that agree, and a draft in which nothing was made up. */
-    private static Confidence confidence(DraftReport draft, List<RejectedClaim> rejected, EvidenceLedger ledger) {
+    /** Strong needs independent kinds of evidence that agree, and a draft in which nothing was made up. */
+    private static Support support(DraftReport draft, List<RejectedClaim> rejected, EvidenceLedger ledger) {
         if (draft.status() == Status.UNCLEAR) {
-            return Confidence.LOW;
+            return Support.WEAK;
         }
         long kinds = draft.evidence().stream().flatMap(id -> ledger.find(id).stream())
                 .map(Evidence::kind).distinct().count();
-        int kindsForHigh = draft.status() == Status.HEALTHY ? 2 : 3;
-        if (kinds >= kindsForHigh && rejected.isEmpty()) {
-            return Confidence.HIGH;
+        int kindsForStrong = draft.status() == Status.HEALTHY ? 2 : 3;
+        if (kinds >= kindsForStrong && rejected.isEmpty()) {
+            return Support.STRONG;
         }
-        return kinds >= 2 ? Confidence.MEDIUM : Confidence.LOW;
+        return kinds >= 2 ? Support.PARTIAL : Support.WEAK;
     }
 }

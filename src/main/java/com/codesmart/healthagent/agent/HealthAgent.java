@@ -64,8 +64,8 @@ public class HealthAgent {
         ToolBudget budget = new ToolBudget(MAX_TOOL_CALLS);
 
         HealthReport report = answer(question, window, ledger, budget);
-        log.info("Answered with status {} and confidence {}: {} tool calls, {} observations, {} claims rejected",
-                report.status(), report.confidence(), budget.used(), report.evidence().size(),
+        log.info("Answered with status {} and {} support: {} tool calls, {} observations, {} claims rejected",
+                report.status(), report.support(), budget.used(), report.evidence().size(),
                 report.rejected().size());
 
         List<MetricSeries> latency = telemetry.services().stream()

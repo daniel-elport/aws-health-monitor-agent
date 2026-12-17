@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.codesmart.healthagent.evidence.Evidence.Kind;
 import com.codesmart.healthagent.evidence.EvidenceLedger;
 import com.codesmart.healthagent.report.DraftReport.Finding;
-import com.codesmart.healthagent.report.HealthReport.Confidence;
+import com.codesmart.healthagent.report.HealthReport.Support;
 import com.codesmart.healthagent.telemetry.Alarm;
 import java.time.Instant;
 import java.util.List;
@@ -36,16 +36,16 @@ class ReportVerifierTest {
     class Incidents {
 
         @Test
-        void threeIndependentKindsOfEvidenceGiveHighConfidence() {
+        void threeIndependentKindsOfEvidenceAreStrongSupport() {
             HealthReport report = verify(incident(List.of(change, metric, log)));
 
             assertThat(report.status()).isEqualTo(Status.INCIDENT);
-            assertThat(report.confidence()).isEqualTo(Confidence.HIGH);
+            assertThat(report.support()).isEqualTo(Support.STRONG);
             assertThat(report.rejected()).isEmpty();
         }
 
         @Test
-        void aClaimWithInventedEvidenceIsRemovedAndLowersTheConfidence() {
+        void aClaimWithInventedEvidenceIsRemovedAndWeakensTheSupport() {
             HealthReport report = verify(incident(List.of(change, metric, log),
                     new Finding("real", List.of(log)), new Finding("invented", List.of(log, "E42"))));
 
@@ -54,7 +54,7 @@ class ReportVerifierTest {
                 assertThat(rejected.claim()).isEqualTo("invented");
                 assertThat(rejected.reason()).contains("E42");
             });
-            assertThat(report.confidence()).isEqualTo(Confidence.MEDIUM);
+            assertThat(report.support()).isEqualTo(Support.PARTIAL);
         }
 
         @Test

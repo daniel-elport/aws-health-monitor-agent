@@ -127,8 +127,8 @@ function show({ window, report, latency }) {
   const series = [...latency].sort((a, b) => peak(b) - peak(a))[0];
   document.querySelector(".timeline").hidden = !series;
   if (series) {
-    const confidence = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" }[report.confidence];
-    $("caption").dataset.idle = `Slowest 1% of requests to ${series.service}, times in UTC. ${confidence} confidence, based on ${report.evidence.length} observations.`;
+    const support = { STRONG: "strong", PARTIAL: "partial", WEAK: "weak" }[report.support];
+    $("caption").dataset.idle = `Slowest 1% of requests to ${series.service}, times in UTC. The answer has ${support} support from ${report.evidence.length} observations.`;
     $("caption").textContent = $("caption").dataset.idle;
     drawTimeline(report, window, series);
   }

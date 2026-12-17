@@ -50,12 +50,16 @@ flowchart LR
 - **A statement with a missing or invented id is removed**, and the report says so. If the main answer falls, the status
   becomes `UNCLEAR`.
 - **"Everything is fine" has to be earned.** It is refused if an alarm was active, or if a service was never measured.
-- **Confidence is computed**, not asked for. It depends on how many independent kinds of evidence support the answer.
+- **How well the answer is supported is computed**, not asked for. It depends on how many independent kinds of evidence
+  the answer rests on.
 
 The rules take fewer than 100 lines in [`ReportVerifier`](src/main/java/com/codesmart/healthagent/report/ReportVerifier.java).
 
-**What this does not prove:** the check makes sure that an observation exists, not that the conclusion is right. A model
-can still misread a real log line. That is why the report shows the evidence next to each statement.
+**What this does not prove:** the check makes sure that an observation exists, not that the conclusion is right. A real
+example from testing with `qwen3:1.7b`, a very small model: it found the right deployment and cited it correctly, but
+wrote that the connection pool was *increased*. The evidence said "from 20 to 2". This is why the report shows the
+evidence next to each statement, why the rating is called support and not confidence, and why you should use a capable
+model for real incidents.
 
 ## What it can reach
 

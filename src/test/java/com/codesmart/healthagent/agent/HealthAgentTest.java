@@ -42,7 +42,7 @@ class HealthAgentTest {
         assertThat(ask("""
                 {"question": "Are all services healthy?", "hours": 2}""")).hasStatusOk().bodyJson().satisfies(json -> {
             assertThat(json).extractingPath("$.report.status").isEqualTo("HEALTHY");
-            assertThat(json).extractingPath("$.report.confidence").isEqualTo("HIGH");
+            assertThat(json).extractingPath("$.report.support").isEqualTo("STRONG");
             assertThat(json).extractingPath("$.report.rejected").asArray().isEmpty();
         });
     }
